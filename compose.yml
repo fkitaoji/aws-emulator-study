@@ -1,3 +1,6 @@
+# プロジェクト名を固定（フォルダ名に依存させない。ローカルと CI で同じ名前になる）
+name: aws-emulator-study
+
 services:
   aws-emulator:
     build: docker/aws-emulator
