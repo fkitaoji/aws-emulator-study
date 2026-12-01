@@ -3,6 +3,11 @@ Rails.application.routes.draw do
 
   root "home#index"
 
+  # ① S3 アップロード
+  resources :uploads, only: %i[index create destroy] do
+    post :presign, on: :collection
+  end
+
   # ② SQS + Shoryuken
   resource :counter, only: :show do
     get :status

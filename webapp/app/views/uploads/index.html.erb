@@ -1,0 +1,34 @@
+<% content_for :title, "S3 アップロード" %>
+<h1>① S3 アップロード（presigned URL）</h1>
+
+<p>ファイル本体はブラウザから S3 へ直接 PUT します（Rails は URL の発行と記録だけ）。表示も presigned GET URL（有効期限 5 分）です。</p>
+
+<%# Stimulus の target はコントローラー要素の内側にある必要があるので、form と log を div で囲む %>
+<div data-controller="upload"
+     data-upload-presign-url-value="<%= presign_uploads_path %>"
+     data-upload-create-url-value="<%= uploads_path %>">
+  <form data-action="submit->upload#submit">
+    <input type="file" data-upload-target="file" required>
+    <button type="submit" data-upload-target="button">アップロード</button>
+  </form>
+  <ol class="log" data-upload-target="log"></ol>
+</div>
+
+<h2>アップロード済み（<%= @uploads.size %> 件）</h2>
+<div class="gallery">
+  <% @uploads.each do |upload| %>
+    <figure>
+      <% url = upload.presigned_get_url %>
+      <% if upload.image? %>
+        <%= link_to image_tag(url, alt: upload.filename), url, target: "_blank" %>
+      <% else %>
+        <%= link_to upload.filename, url, target: "_blank" %>
+      <% end %>
+      <figcaption>
+        <%= upload.filename %><br><%= number_to_human_size(upload.byte_size) %> / <%= upload.content_type %>
+        <%= button_to "削除", upload_path(upload), method: :delete, class: "danger",
+              form: { data: { turbo_confirm: "#{upload.filename} を削除しますか？（S3 のオブジェクトも削除されます）" } } %>
+      </figcaption>
+    </figure>
+  <% end %>
+</div>

@@ -5,7 +5,7 @@
 
 | # | 機能 | 使う AWS サービス | 状況 |
 |---|---|---|---|
-| ① | ブラウザから S3 へ直接アップロード（presigned PUT URL）、presigned GET URL で表示 | S3 | 準備中 |
+| ① | ブラウザから S3 へ直接アップロード（presigned PUT URL）、presigned GET URL で表示、削除 | S3 | ✅ |
 | ② | ボタンで SQS にメッセージ投入 → Shoryuken が受信して DB のカウンターを +1（悲観ロック） | SQS | ✅ |
 | ③ | Rails から Lambda 関数（Node.js の hello world）を呼び出す | Lambda | 準備中（関数のデプロイまで ✅） |
 
@@ -85,6 +85,10 @@ docker compose down -v     # DB・gem のボリュームも削除
 
 > **エミュレーターは状態をメモリにしか持ちません。** `aws-emulator` コンテナが再起動するとバケット・キュー・関数は消え、認証情報と CA 証明書も再生成されます。
 > その場合は `docker compose restart web` するか、`docker compose exec web bin/rails aws:setup` を実行してください（何度実行しても大丈夫です）。
+>
+> DB（PostgreSQL）はボリュームに残るため、エミュレーターが再起動すると **`uploads` テーブルのレコードは残るのに S3 のファイルは消えた** 状態になります（一覧の画像が表示されなくなる）。
+> 気になる場合は `docker compose exec web bin/rails runner 'Upload.delete_all'` で記録も消してください。
+> なお、Rails のコード変更や `web` / `worker` の再起動ではエミュレーターは再起動しないので、データは消えません。
 
 ## AWS CLI で確認する
 
