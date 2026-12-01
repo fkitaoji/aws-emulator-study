@@ -1,0 +1,25 @@
+<% content_for :title, "Lambda 呼び出し" %>
+<h1>③ Lambda 呼び出し</h1>
+
+<p>Rails から Lambda 関数 <code><%= AwsClients::HELLO_FUNCTION %></code>（Node.js 22、<code>lambda/hello/index.mjs</code>）を同期呼び出しします。</p>
+
+<%# フォームの送信結果をこのフレーム内だけ差し替える（Turbo Frame 内なら 200 の HTML をそのまま返せる） %>
+<%= turbo_frame_tag "lambda_invocation" do %>
+  <%= form_with url: lambda_invocation_path, method: :post do |f| %>
+    <%= f.text_field :name, value: @name, placeholder: "名前（例: Emulator）" %>
+    <%= f.submit "invoke" %>
+  <% end %>
+
+  <% if @result %>
+    <dl class="status">
+      <dt>StatusCode</dt><dd><%= @result[:status_code] %></dd>
+      <dt>ExecutedVersion</dt><dd><%= @result[:executed_version] %></dd>
+      <dt>FunctionError</dt><dd><%= @result[:function_error] || "なし" %></dd>
+      <dt>所要時間（Rails 計測）</dt><dd><%= @result[:elapsed_ms] %> ms</dd>
+    </dl>
+    <h2>Payload（戻り値）</h2>
+    <pre><%= @result[:payload] %></pre>
+    <h2>実行ログ（LogType: Tail）</h2>
+    <pre><%= @result[:log] %></pre>
+  <% end %>
+<% end %>

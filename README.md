@@ -7,7 +7,7 @@
 |---|---|---|---|
 | ① | ブラウザから S3 へ直接アップロード（presigned PUT URL）、presigned GET URL で表示、削除 | S3 | ✅ |
 | ② | ボタンで SQS にメッセージ投入 → Shoryuken が受信して DB のカウンターを +1（悲観ロック） | SQS | ✅ |
-| ③ | Rails から Lambda 関数（Node.js の hello world）を呼び出す | Lambda | 準備中（関数のデプロイまで ✅） |
+| ③ | Rails から Lambda 関数（Node.js の hello world）を同期呼び出しし、戻り値と実行ログを表示 | Lambda | ✅ |
 
 詳しい仕様・エミュレーターの検証結果は [docs/spec.md](docs/spec.md) を参照してください。
 

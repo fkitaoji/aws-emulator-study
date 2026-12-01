@@ -13,4 +13,7 @@ Rails.application.routes.draw do
     get :status
     post :increment
   end
+
+  # ③ Lambda
+  resource :lambda_invocation, only: %i[show create], path: "lambda"
 end

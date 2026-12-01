@@ -15,3 +15,4 @@ nav { margin-bottom: 1rem; }
 .gallery figcaption { font-size: .8rem; color: #666; word-break: break-all; }
 .gallery figcaption form { margin-top: .25rem; }
 button.danger { color: #c62828; background: none; border: 1px solid #e57373; border-radius: 4px; padding: .1rem .5rem; cursor: pointer; font-size: .8rem; }
+pre { background: #f6f8fa; border: 1px solid #ddd; border-radius: 6px; padding: .75rem; overflow-x: auto; font-size: .85rem; }
