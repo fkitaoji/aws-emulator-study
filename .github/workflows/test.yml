@@ -1,0 +1,27 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 同じブランチで新しい実行が始まったら古い実行を止める
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rspec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      # ローカルと同じく Docker Compose だけで完結させる（Ruby / AWS CLI はランナーに入れない）
+      # テスト専用の AWS Emulator を起動 → rspec → 片付け
+      - name: Run RSpec with AWS Emulator
+        run: scripts/test.sh --format documentation
+
+      - name: Show emulator logs on failure
+        if: failure()
+        run: docker compose --profile test logs aws-emulator-test s3-proxy-test --tail 100

@@ -213,7 +213,7 @@ scripts/test.sh spec/requests         # 引数は rspec にそのまま渡る
 | 認証情報・CA | `.emulator/` | `.emulator-test/` |
 
 そのため、テストを流しても画面やローカルの `aws` CLI にテストのデータは出ません。開発用の Worker がテストの SQS メッセージを拾うこともありません。
-`docker compose --profile test run --rm test` だけで完結するので、CI でもそのまま使えます。
+Docker Compose だけで完結するので、CI でもそのまま使えます（GitHub Actions: `.github/workflows/test.yml` で `scripts/test.sh` を実行）。
 
 | 種類 | 例 | AWS | 検証すること |
 |---|---|---|---|
