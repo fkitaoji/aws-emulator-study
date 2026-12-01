@@ -1,0 +1,15 @@
+<% content_for :title, "SQS + Shoryuken カウントアップ" %>
+<h1>② SQS + Shoryuken カウントアップ</h1>
+
+<p>ボタンを押すと Rails は SQS にメッセージを投入するだけです。カウントアップは Shoryuken の Worker が非同期に行います（1件ごとに悲観ロック中 1 秒 sleep）。</p>
+
+<div class="buttons">
+  <%= button_to "+1", increment_counter_path(times: 1) %>
+  <%= button_to "+10（10件まとめて投入）", increment_counter_path(times: 10) %>
+</div>
+
+<%# Stimulus の auto-refresh コントローラーが 2 秒ごとにこのフレームを再読み込みする %>
+<%= turbo_frame_tag "counter_status", src: status_counter_path,
+      data: { controller: "auto-refresh", auto_refresh_interval_value: 2000 } do %>
+  <p>読み込み中...</p>
+<% end %>

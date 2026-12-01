@@ -1,0 +1,8 @@
+<%= turbo_frame_tag "counter_status" do %>
+  <dl class="status">
+    <dt>カウンター値（DB）</dt><dd class="big"><%= @counter.value %></dd>
+    <dt>SQS 待機中</dt><dd><%= @queue[:waiting] %> 件</dd>
+    <dt>SQS 処理中（受信済み・未削除）</dt><dd><%= @queue[:in_flight] %> 件</dd>
+  </dl>
+  <p class="muted">更新: <%= Time.current.strftime("%H:%M:%S") %></p>
+<% end %>

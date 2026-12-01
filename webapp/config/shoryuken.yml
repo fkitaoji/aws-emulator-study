@@ -1,0 +1,5 @@
+# bundle exec shoryuken -R -C config/shoryuken.yml
+concurrency: 5   # 同時に処理するスレッド数。DB コネクションプール (RAILS_MAX_THREADS) 以下にする
+delay: 0
+queues:
+  - counter
