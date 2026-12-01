@@ -88,27 +88,11 @@ docker compose down -v     # DB・gem のボリュームも削除
 
 ## AWS CLI で確認する
 
+> ローカルに AWS CLI（v2）がインストールされている場合の手順です。アプリの動作自体には不要です。
+
 アプリを動かしながら、AWS CLI でリソースの状態を確認・操作できます。実際の開発で「コードが作ったリソースを CLI で確かめる」「CLI からメッセージを流して Worker の動きを見る」のと同じ感覚で使えます。
 
-### 方法 A: Docker の AWS CLI を使う（インストール不要）
-
-```sh
-docker compose run --rm awscli sts get-caller-identity
-
-# 毎回打つのが長いのでエイリアスを作ると便利
-alias awse='docker compose run --rm awscli'
-awse s3 ls
-```
-
-### 方法 B: ローカルにインストールした AWS CLI を使う
-
-インストール（どちらか）:
-
-```sh
-brew install awscli
-# または公式インストーラー
-curl "https://awscli.amazonaws.com/AWSCLIV2.pkg" -o AWSCLIV2.pkg && sudo installer -pkg AWSCLIV2.pkg -target /
-```
+### 準備
 
 プロジェクトルートで環境変数を読み込みます。
 
@@ -123,8 +107,6 @@ source scripts/emulator-env.sh
 - `AWS_PROFILE` / `AWS_ACCESS_KEY_ID` などを **unset**（本物の AWS の認証情報が使われないように）
 
 > このシェルでは `aws` がエミュレーターを向きます。本物の AWS を操作するときは別のターミナルを使ってください。
-
-以下のコマンド例は方法 B の `aws` で書いています。方法 A の場合は `aws` を `awse` に読み替えてください。
 
 ### 接続確認
 
@@ -186,7 +168,7 @@ aws lambda invoke --function-name hello \
 ### PostgreSQL
 
 ```sh
-# ローカルの psql（brew install libpq && brew link --force libpq）
+# ローカルに psql がある場合
 source scripts/emulator-env.sh     # PGHOST / PGUSER / PGDATABASE なども設定される
 psql -c 'select * from counters'
 
