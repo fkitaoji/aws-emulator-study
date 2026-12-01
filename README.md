@@ -36,6 +36,7 @@
 | `worker` | Shoryuken（SQS の `counter` キューを処理） | - |
 | `db` | PostgreSQL 17 | `127.0.0.1:5432` |
 | `awscli` | 確認用 AWS CLI（`tools` プロファイル。普段は起動しない） | - |
+| `aws-emulator-test` / `s3-proxy-test` / `test` | テスト専用（`test` プロファイル。`scripts/test.sh` で起動・削除） | - |
 
 `web` / `worker` / `s3-proxy` / `awscli` は `network_mode: service:aws-emulator` でエミュレーターとネットワークを共有しています。
 エミュレーターは `127.0.0.1` での接続を前提としている（TLS 証明書・S3 のパススタイル判定）ため、この形にしています。
@@ -50,6 +51,7 @@
 ├── lambda/hello/index.mjs        # Lambda 関数（Node.js 22）
 ├── scripts/
 │   ├── emulator-env.sh           # ローカルの aws / psql 用の環境変数
+│   ├── test.sh                   # テスト専用エミュレーターで RSpec を実行
 │   ├── smoke.sh                  # エミュレーター単体の動作確認
 │   └── presign_put.rb
 ├── docs/spec.md                  # 仕様・検証結果
@@ -186,6 +188,43 @@ docker compose exec db psql -U app -d webapp_development -c 'select * from count
 | User / Password | `app` / `password` |
 | Database | **`webapp_development`**（`app` という DB もあるが空） |
 
+## テスト（RSpec）
+
+テストは**開発用とは別の、テスト専用のエミュレーター**で動きます。
+
+```sh
+scripts/test.sh                       # すべて
+scripts/test.sh --tag '~aws'          # AWS に接続しない spec のみ
+scripts/test.sh --tag aws             # AWS Emulator を使う結合テストのみ
+scripts/test.sh spec/requests         # 引数は rspec にそのまま渡る
+```
+
+`scripts/test.sh` は次を行います。
+
+1. テスト用エミュレーター（`aws-emulator-test`）と s3-proxy（`s3-proxy-test`）を新しく起動（毎回まっさらな状態）
+2. `test` コンテナで `bin/rails db:prepare`（`webapp_test` DB）→ `bundle exec rspec`
+3. 終了後にテスト用エミュレーターと s3-proxy を削除
+
+| | 開発 | テスト |
+|---|---|---|
+| エミュレーター | `aws-emulator`（ホストに `:9297` を公開） | `aws-emulator-test`（公開しない） |
+| ネットワーク名前空間 | `aws-emulator` と共有 | `aws-emulator-test` と共有（内部のポート番号は開発と同じ） |
+| DB | `webapp_development` | `webapp_test`（同じ PostgreSQL コンテナ内の別 DB） |
+| 認証情報・CA | `.emulator/` | `.emulator-test/` |
+
+そのため、テストを流しても画面やローカルの `aws` CLI にテストのデータは出ません。開発用の Worker がテストの SQS メッセージを拾うこともありません。
+`docker compose --profile test run --rm test` だけで完結するので、CI でもそのまま使えます。
+
+| 種類 | 例 | AWS | 検証すること |
+|---|---|---|---|
+| request spec | `spec/requests/uploads_spec.rb` | `Aws::S3::Client.new(stub_responses: true)` を `allow(AwsClients).to receive(:s3)` で差し込む | 自分のコードのロジック（S3 が上限超えのサイズを返したら削除して 422、DB に記録しない）。呼んだ API は `api_requests` で確認 |
+| 結合テスト（`:aws` タグ） | `spec/aws/upload_flow_spec.rb` | テスト用 AWS Emulator（+ s3-proxy） | AWS とのつなぎ目（presigned URL の署名が通るか、Content-Type 不一致が 403 になるか、`head_object` の実物の値が記録されるか） |
+
+方針: テストの大半はスタブで速く書き、スタブでは分からない「SDK の呼び方・署名・エンドポイント設定・AWS 側の状態遷移」だけをエミュレーターで確かめます。
+
+- 結合テストで作成した S3 オブジェクトは `after` で削除します（エミュレーターは実行ごとに作り直されますが、spec 同士が影響しないように）。
+- `AWS_ENDPOINT_URL` が設定されていない環境では `:aws` の spec はスキップ（pending）されます。
+
 ## 既知の問題と回避策
 
 ### ブラウザからの presigned リクエストが 403 になる（aws/aws-emulator#51）
@@ -216,4 +255,4 @@ docker compose run --rm --entrypoint sh awscli /scripts/smoke.sh
 
 ## 技術スタック
 
-Ruby 3.4 / Rails 8.1（importmap + Hotwire）/ PostgreSQL 17 / Shoryuken 7 / aws-sdk-s3・sqs・lambda / nginx / AWS Emulator（LTS latest）
+Ruby 3.4 / Rails 8.1（importmap + Hotwire）/ PostgreSQL 17 / Shoryuken 7 / RSpec 8 / aws-sdk-s3・sqs・lambda / nginx / AWS Emulator（LTS latest）

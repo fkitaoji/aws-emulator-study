@@ -94,6 +94,51 @@ services:
       AWS_REGION: us-east-1
       AWS_DEFAULT_REGION: us-east-1
 
+  # ===== テスト用（profile: test）=====
+  # 開発用とは別のエミュレーター / s3-proxy / Rails を、別のネットワーク名前空間で動かす。
+  # 名前空間が別なので、内部のポート番号（9297 / 9298）は開発用と同じでも衝突しない。
+  # ホストにはポートを公開しない（テストのリソースはローカルの aws CLI から見えない）。
+  # 実行: scripts/test.sh
+  aws-emulator-test:
+    build: docker/aws-emulator
+    profiles: ["test"]
+    command: ["-p", "9297", "--telemetry", "off"]
+    mem_limit: 2g
+    volumes:
+      - ./.emulator-test:/home/emulator/.aws/emulator
+    healthcheck:
+      test: ["CMD", "curl", "-fsk", "https://127.0.0.1:9297/__admin/health"]
+      interval: 2s
+      retries: 30
+
+  s3-proxy-test:
+    image: nginx:1.29-alpine
+    profiles: ["test"]
+    network_mode: "service:aws-emulator-test"
+    volumes:
+      - ./docker/s3-proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [aws-emulator-test]
+
+  test:
+    build: docker/rails
+    profiles: ["test"]
+    network_mode: "service:aws-emulator-test"
+    command: sh -c "bundle check >/dev/null || bundle install; bin/rails db:prepare && bundle exec rspec"
+    volumes:
+      - ./webapp:/app
+      - bundle:/usr/local/bundle
+      - ./.emulator-test:/home/emulator/.aws/emulator:ro
+    environment:
+      <<: *rails_env
+      RAILS_ENV: test
+    depends_on:
+      aws-emulator-test:
+        condition: service_healthy
+      s3-proxy-test:
+        condition: service_started
+      db:
+        condition: service_healthy
+
 volumes:
   pgdata:
   bundle:

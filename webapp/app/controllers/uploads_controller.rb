@@ -15,7 +15,7 @@ class UploadsController < ApplicationController
 
     # presigned PUT ではサイズ上限を強制できないので、ここでは自己申告をチェックするだけ（実物は create で確認）
     if byte_size > Upload::MAX_BYTE_SIZE
-      return render json: { error: "ファイルサイズは #{Upload::MAX_BYTE_SIZE / 1.megabyte}MB までです" }, status: :unprocessable_entity
+      return render json: { error: "ファイルサイズは #{Upload::MAX_BYTE_SIZE / 1.megabyte}MB までです" }, status: :unprocessable_content
     end
 
     key = Upload.generate_key(filename)
@@ -37,13 +37,13 @@ class UploadsController < ApplicationController
     head = AwsClients.s3.head_object(bucket: AwsClients::S3_BUCKET, key: key)
     if head.content_length > Upload::MAX_BYTE_SIZE
       AwsClients.s3.delete_object(bucket: AwsClients::S3_BUCKET, key: key)
-      return render json: { error: "ファイルサイズが上限を超えています" }, status: :unprocessable_entity
+      return render json: { error: "ファイルサイズが上限を超えています" }, status: :unprocessable_content
     end
 
     Upload.create!(key: key, filename: File.basename(filename), content_type: head.content_type, byte_size: head.content_length)
     render json: { location: uploads_path }, status: :created
   rescue Aws::S3::Errors::NotFound
-    render json: { error: "S3 にオブジェクトがありません" }, status: :unprocessable_entity
+    render json: { error: "S3 にオブジェクトがありません" }, status: :unprocessable_content
   end
 
   def destroy
