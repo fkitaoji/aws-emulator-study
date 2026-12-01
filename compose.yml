@@ -1,6 +1,7 @@
 services:
   aws-emulator:
     build: docker/aws-emulator
+    image: aws-emulator-study/aws-emulator:local
     command: ["-p", "9297", "--telemetry", "off"]
     mem_limit: 2g
     ports:
@@ -22,6 +23,7 @@ services:
   # Rails。エミュレーターとネットワーク名前空間を共有し、AWS には https://127.0.0.1:9297 で接続する
   web:
     build: docker/rails
+    image: aws-emulator-study/rails:local
     network_mode: "service:aws-emulator"
     command: sh -c "bundle check || bundle install; rm -f tmp/pids/server.pid; bin/rails db:prepare aws:setup && bin/rails s -b 0.0.0.0 -p 3000"
     volumes: &rails_volumes
@@ -52,6 +54,7 @@ services:
   # Shoryuken。SQS の counter キューを long polling し、CounterWorker で処理する
   worker:
     build: docker/rails
+    image: aws-emulator-study/rails:local
     network_mode: "service:aws-emulator"
     command: bundle exec shoryuken -R -C config/shoryuken.yml
     volumes: *rails_volumes
@@ -101,6 +104,7 @@ services:
   # 実行: scripts/test.sh
   aws-emulator-test:
     build: docker/aws-emulator
+    image: aws-emulator-study/aws-emulator:local
     profiles: ["test"]
     command: ["-p", "9297", "--telemetry", "off"]
     mem_limit: 2g
@@ -121,6 +125,7 @@ services:
 
   test:
     build: docker/rails
+    image: aws-emulator-study/rails:local
     profiles: ["test"]
     network_mode: "service:aws-emulator-test"
     command: sh -c "bundle check >/dev/null || bundle install; bin/rails db:prepare && bundle exec rspec"
@@ -131,6 +136,8 @@ services:
     environment:
       <<: *rails_env
       RAILS_ENV: test
+      # 既定はイメージの /usr/local/bundle（名前付きボリューム）。CI では /app/vendor/bundle にして actions/cache で保存する
+      BUNDLE_PATH: ${BUNDLE_PATH:-/usr/local/bundle}
     depends_on:
       aws-emulator-test:
         condition: service_healthy

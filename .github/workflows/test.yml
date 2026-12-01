@@ -14,8 +14,39 @@ jobs:
   rspec:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # gem を作業ツリー内（webapp/vendor/bundle）に入れて actions/cache で保存する
+      BUNDLE_PATH: /app/vendor/bundle
     steps:
       - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      # エミュレーターの RPM は LTS/latest から取得するため、キャッシュを使い続けると古い版に固定される。
+      # キャッシュのスコープを ISO 週ごとに切り替え、少なくとも週 1 回は最新版でビルドし直す
+      - name: Compute emulator cache scope
+        run: echo "EMULATOR_CACHE_SCOPE=aws-emulator-$(date -u +%G-W%V)" >> "$GITHUB_ENV"
+
+      # compose.yml の定義どおりにイメージをビルドし、レイヤーを GitHub Actions のキャッシュに保存・再利用する
+      - name: Build images (with layer cache)
+        uses: docker/bake-action@v6
+        with:
+          source: .
+          files: compose.yml
+          targets: aws-emulator-test,test
+          load: true
+          set: |
+            aws-emulator-test.cache-from=type=gha,scope=${{ env.EMULATOR_CACHE_SCOPE }}
+            aws-emulator-test.cache-to=type=gha,mode=max,scope=${{ env.EMULATOR_CACHE_SCOPE }}
+            test.cache-from=type=gha,scope=rails
+            test.cache-to=type=gha,mode=max,scope=rails
+
+      - name: Cache gems
+        uses: actions/cache@v4
+        with:
+          path: webapp/vendor/bundle
+          key: bundle-${{ runner.os }}-${{ hashFiles('webapp/Gemfile.lock') }}
+          restore-keys: bundle-${{ runner.os }}-
 
       # ローカルと同じく Docker Compose だけで完結させる（Ruby / AWS CLI はランナーに入れない）
       # テスト専用の AWS Emulator を起動 → rspec → 片付け

@@ -9,3 +9,4 @@
 /public/assets
 /config/master.key
 .env*
+/vendor/bundle
